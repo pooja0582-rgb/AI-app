@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f3ff;--text:#1d1b2e;--muted:#6f6b86;--card:rgba(255,255,255,.78);--line:rgba(110,90,200,.16);
+    --side:rgba(255,255,255,.6);--accent:#6d5dfc;--grad:linear-gradient(135deg,#6d5dfc,#a45cf0);
+    --shadow:0 10px 32px rgba(80,60,180,.12);--code:#1e1b33;--chip:rgba(109,93,252,.09)
+  }
+  [data-theme=dark]{
+    --bg:#0e0d1a;--text:#ecebf7;--muted:#9a97b5;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.1);
+    --side:rgba(255,255,255,.035);--shadow:0 10px 32px rgba(0,0,0,.35);--code:#09081a;--chip:rgba(164,140,255,.14)
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter','Segoe UI',system-ui,sans-serif}
+  body{display:flex;height:100vh;color:var(--text);
+    background:radial-gradient(900px 520px at 8% -10%,rgba(140,110,255,.28),transparent),
+               radial-gradient(760px 520px at 100% 100%,rgba(255,140,200,.2),transparent),var(--bg)}
+  ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+  button,select{border:0;font-size:14px;color:var(--text);transition:.18s}
+  button{cursor:pointer;background:var(--grad);color:#fff;padding:9px 15px;border-radius:12px;font-weight:500}
+  button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  select{padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px)}
+  select option{color:#222}
+
+  #side{width:264px;background:var(--side);backdrop-filter:blur(18px);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;padding:16px 12px;gap:12px;overflow-y:auto;z-index:5}
+  #side>button{padding:12px;border-radius:14px;box-shadow:var(--shadow)}
+  .it{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;cursor:pointer;
+    font-size:14px;color:var(--text);margin-bottom:4px;transition:.15s}
+  .it:hover{background:var(--chip)}
+  .it.on{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent)}
+  .it span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .it b{opacity:0;color:var(--muted)}.it:hover b{opacity:1}
+
+  #main{flex:1;display:flex;flex-direction:column;min-width:0}
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 22px;flex-wrap:wrap;
+    font-size:14px;border-bottom:1px solid var(--line);backdrop-filter:blur(14px);background:var(--side)}
+  header>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  header label{cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:5px;padding:0 4px}
+  header button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 11px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:18px;letter-spacing:.2px}
+  .brand i{font-style:normal;width:32px;height:32px;border-radius:11px;background:var(--grad);color:#fff;
+    display:grid;place-items:center;font-size:16px;box-shadow:0 6px 16px rgba(109,93,252,.4)}
+  #menu{display:none}
+
+  #chat{flex:1;overflow-y:auto;padding:26px max(18px,calc((100% - 820px)/2));display:flex;flex-direction:column;gap:16px}
+  #chat:empty{display:none}
+  #hero{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+  #chat:empty ~ #hero{display:flex}
+  #hero h1{font-size:clamp(26px,4vw,40px);font-weight:600;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #hero p{color:var(--muted);font-size:16px}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px;max-width:680px}
+  .chips span{background:var(--card);border:1px solid var(--line);padding:11px 16px;border-radius:16px;cursor:pointer;
+    font-size:14px;backdrop-filter:blur(10px);transition:.18s}
+  .chips span:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--accent)}
+
+  .msg{max-width:88%;padding:13px 17px;line-height:1.65;white-space:pre-wrap;word-wrap:break-word;font-size:15px;
+    animation:rise .3s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .user{align-self:flex-end;background:var(--grad);color:#fff;border-radius:20px 20px 6px 20px;box-shadow:0 8px 22px rgba(109,93,252,.3)}
+  .bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:20px 20px 20px 6px;
+    box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+  .pic{max-width:280px;max-height:280px;border-radius:14px;display:block;margin:6px 0}
+  .doc{background:rgba(255,255,255,.22);padding:7px 11px;border-radius:10px;margin:4px 0;font-size:13px}
+  pre{background:var(--code);color:#eceaff;padding:13px;border-radius:12px;overflow-x:auto;margin:10px 0;white-space:pre;font-size:13px}
+  details{margin-top:12px;font-size:13px;color:var(--muted)}
+  details summary{cursor:pointer}
+  details div{margin-top:8px;padding:10px;background:var(--chip);border-radius:12px;white-space:pre-wrap;color:var(--text)}
+  .src{font-size:12px;margin-top:10px;color:var(--muted)}
+  .src a{color:var(--accent);display:block;text-decoration:none;margin-top:3px}
+  .act{display:inline-block;margin:10px 8px 0 0;background:var(--chip);color:var(--accent);border:1px solid var(--line);
+    text-decoration:none;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:500}
+  .dots{display:inline-flex;gap:5px;padding:4px 0}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:bounce 1.2s infinite ease-in-out}
+  .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+  #strip{display:flex;gap:8px;padding:0 max(18px,calc((100% - 820px)/2));flex-wrap:wrap}
+  #strip img{height:58px;border-radius:12px;cursor:pointer;border:1px solid var(--line)}
+  #strip span{background:var(--chip);padding:7px 12px;border-radius:10px;font-size:13px;cursor:pointer}
+  form{display:flex;gap:8px;align-items:center;margin:12px auto 20px;width:min(860px,calc(100% - 32px));padding:9px 10px;
+    background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);backdrop-filter:blur(16px)}
+  form:focus-within{border-color:var(--accent)}
+  textarea{flex:1;padding:10px 6px;border:0;outline:0;background:transparent;color:var(--text);resize:none;font-size:15px}
+  textarea::placeholder{color:var(--muted)}
+  .ic{background:transparent;color:var(--text);font-size:19px;padding:8px 10px;border-radius:50%}
+  .ic:hover{background:var(--chip)}
+  .send{width:42px;height:42px;border-radius:50%;padding:0;font-size:17px;box-shadow:0 6px 16px rgba(109,93,252,.4)}
+  @media(max-width:700px){#menu{display:inline-block}#side{position:fixed;left:-280px;top:0;bottom:0;transition:.2s;
+    background:var(--bg);box-shadow:var(--shadow)}#side.open{left:0}.msg{max-width:94%}}
+</style>
+</head>
+<body>
+<div id="side">
+  <button onclick="newChat()">+ Naya Chat</button>
+  <div id="list"></div>
+</div>
+
+<div id="main">
+  <header>
+    <span><button id="menu" onclick="side.classList.toggle('open')">☰</button> <b class="brand"><i>✦</i> My AI</b></span>
+    <span>
+      <select id="mode">
+        <option value="mix">🔀 Mix All (Gemini + Claude + ChatGPT)</option>
+        <option value="gemini">Sirf Gemini (Free)</option>
+        <option value="claude">Sirf Claude</option>
+        <option value="gpt">Sirf ChatGPT</option>
+        <option value="image">🎨 Photo Banao/Edit (Paid)</option>
+      </select>
+      <label><input type="checkbox" id="web"> 🌐 Web Search</label>
+      <select id="vlang" title="Bolne ki bhasha"></select>
+      <button onclick="toggleTheme()" title="Dark / Light">🌓</button>
+      <button onclick="customInstr()" title="Custom instructions">⚙</button>
+      <button onclick="exportChat()" title="Chat download karein">⬇</button>
+    </span>
+  </header>
+
+  <div id="chat"></div>
+  <div id="hero">
+    <h1>Namaste 👋</h1>
+    <p>Main aapki kya madad kar sakta hu? Kisi bhi bhasha me poochiye.</p>
+    <div class="chips">
+      <span onclick="useChip(this)">SEO kya hota hai? Aasan bhasha me samjhao</span>
+      <span onclick="useChip(this)">Mere liye ek professional email likho</span>
+      <span onclick="useChip(this)">Python me ek simple calculator banao</span>
+      <span onclick="useChip(this)">Translate to English: aap kaise hain?</span>
+    </div>
+  </div>
+  <div id="strip"></div>
+
+  <form id="form">
+    <button type="button" class="ic" title="Photo / PDF / file jodein" onclick="file.click()">📎</button>
+    <button type="button" class="ic" id="mic" title="Bolkar poochein" onclick="listen()">🎤</button>
+    <input type="file" id="file" multiple hidden
+      accept="image/*,.pdf,.txt,.md,.csv,.json,.js,.ts,.py,.java,.c,.cpp,.html,.css,.xml,.log,.sql">
+    <textarea id="input" rows="2" placeholder="Kisi bhi bhasha me poochiye... (file ke liye 📎, screenshot ke liye Ctrl+V)"></textarea>
+    <button class="send" title="Bhejein">➤</button>
+  </form>
+</div>
+
+<script>
+const API = location.port === '3000' ? '' : 'http://localhost:3000';
+const $ = id => document.getElementById(id);
+const chat = $('chat'), input = $('input'), strip = $('strip'), side = $('side');
+let history = [], chatId = null, pending = [];
+
+// ---------- Theme (Light / Dark) ----------
+document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light';
+function toggleTheme(){
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; localStorage.setItem('theme', t);
+}
+function useChip(el){ input.value = el.textContent; input.focus(); }
+
+// ---------- Bhashayein (bolne ke liye) ----------
+const LANGS = [['hi-IN','Hindi'],['en-IN','English (India)'],['en-US','English (US)'],['bn-IN','Bengali'],['ta-IN','Tamil'],
+  ['te-IN','Telugu'],['mr-IN','Marathi'],['gu-IN','Gujarati'],['kn-IN','Kannada'],['ml-IN','Malayalam'],['pa-IN','Punjabi'],
+  ['ur-PK','Urdu'],['es-ES','Spanish'],['fr-FR','French'],['de-DE','German'],['pt-BR','Portuguese'],['it-IT','Italian'],
+  ['ru-RU','Russian'],['ar-SA','Arabic'],['zh-CN','Chinese'],['ja-JP','Japanese'],['ko-KR','Korean'],['id-ID','Indonesian'],
+  ['tr-TR','Turkish'],['th-TH','Thai']];
+$('vlang').innerHTML = LANGS.map(([c, n]) => `<option value="${c}">🎤 ${n}</option>`).join('');
+$('vlang').value = localStorage.getItem('vl') || 'hi-IN';
+$('vlang').onchange = () => localStorage.setItem('vl', $('vlang').value);
+
+// Likhawat (script) dekhkar sunane wali bhasha pehchanna
+const SCRIPTS = [[/[\u0900-\u097F]/,'hi-IN'],[/[\u0980-\u09FF]/,'bn-IN'],[/[\u0B80-\u0BFF]/,'ta-IN'],[/[\u0C00-\u0C7F]/,'te-IN'],
+  [/[\u0A80-\u0AFF]/,'gu-IN'],[/[\u0A00-\u0A7F]/,'pa-IN'],[/[\u0C80-\u0CFF]/,'kn-IN'],[/[\u0D00-\u0D7F]/,'ml-IN'],
+  [/[\u0600-\u06FF]/,'ar-SA'],[/[\u0400-\u04FF]/,'ru-RU'],[/[\u3040-\u30FF]/,'ja-JP'],[/[\uAC00-\uD7AF]/,'ko-KR'],
+  [/[\u4E00-\u9FFF]/,'zh-CN'],[/[\u0E00-\u0E7F]/,'th-TH']];
+function ttsLang(t){
+  for (const [re, l] of SCRIPTS) if (re.test(t)) return l;
+  const v = $('vlang').value;
+  return /^(en|es|fr|de|pt|it|id|tr)/.test(v) ? v : 'en-IN';
+}
+
+// ---------- Helpers ----------
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt = s => esc(s).replace(/```(?:\w+)?\n([\s\S]*?)```/g, '<pre>$1</pre>');
+// Agar jawab ek hi line me aaye, to points aur vakyon ko alag line me todta hai
+function breaks(s){
+  if (/\b1[.)]\s/.test(s) && /\b2[.)]\s/.test(s))
+    s = s.replace(/(?<=[^\n\d])[ \t]+(?=(?:[1-9]|1\d)[.)]\s)/g, '\n');
+  if (!s.includes('\n') && s.length > 220)
+    s = s.split(/(?<=[.!?।])\s+/).reduce((a, x, i) => a + (i % 2 ? ' ' : (i ? '\n\n' : '')) + x, '');
+  return s;
+}
+function clean(s){
+  s = breaks(s);
+  return s.split(/(```[\s\S]*?```)/g).map((p, i) => i % 2 ? p : p
+    .replace(/^\s*#{1,6}\s*/gm, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/__(.*?)__/g, '$1')
+    .replace(/^\s*[-*]\s+/gm, '• ').replace(/^\s*-{3,}\s*$/gm, '').replace(/\n{3,}/g, '\n\n')
+  ).join('').trim();
+}
+const attach = i => i.mime === 'application/pdf'
+  ? `<div class="doc">📄 ${esc(i.name || 'PDF')}</div>`
+  : `<img class="pic" src="data:${i.mime};base64,${i.data}">`;
+
+// ---------- Bubbles ----------
+function add(cls, html){
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls; d.innerHTML = html;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+const userBubble = m => add('user', (m.images || []).map(attach).join('') + esc(m.content || ''));
+function btn(el, text, fn){
+  const b = document.createElement('button');
+  b.className = 'act'; b.textContent = text; b.onclick = () => fn(b);
+  el.appendChild(b); return b;
+}
+function fillBot(el, m, extra, isLast){
+  const shown = clean(m.content || '');
+  let html = (m.images || []).map(i => `<img class="pic" src="data:${i.mime};base64,${i.data}">` +
+    `<a class="act" download="photo.png" href="data:${i.mime};base64,${i.data}">⬇ Download</a>`).join('') + fmt(shown);
+  if (m.sources && m.sources.length)
+    html += '<div class="src">Sources:' + m.sources.map(s => `<a href="${esc(s.uri)}" target="_blank">${esc(s.title)}</a>`).join('') + '</div>';
+  if (extra && extra.parts && Object.keys(extra.parts).length > 1) {
+    const N = { gemini: 'Gemini', claude: 'Claude', gpt: 'ChatGPT' };
+    html += '<details><summary>Sabke alag jawab dekhein</summary>' +
+      Object.entries(extra.parts).map(([k, v]) => `<div><b>${N[k]}:</b>\n${esc(v)}</div>`).join('') + '</details>';
+  }
+  if (extra && extra.errors && extra.errors.length)
+    html += `<div class="src">Ye AI jawab nahi de paye: ${esc(extra.errors.join(' | '))}</div>`;
+  el.innerHTML = html;
+  const spoken = shown.replace(/```[\s\S]*?```/g, '').replace(/•/g, '');
+  if (spoken) {
+    btn(el, '🔊 Sunein', b => speak(spoken, b)).classList.add('spk');
+    btn(el, '📋 Copy', b => { navigator.clipboard.writeText(shown); b.textContent = '✔ Copy ho gaya'; });
+  }
+  if (isLast) {
+    document.querySelectorAll('.rg').forEach(x => x.remove());
+    btn(el, '🔄 Dobara', () => regen()).classList.add('rg');
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+function render(){
+  chat.innerHTML = '';
+  history.forEach((m, i) => m.role === 'user' ? userBubble(m) : fillBot(add('bot', ''), m, null, i === history.length - 1));
+}
+
+// ---------- Speaker ----------
+function speak(text, b){
+  const synth = window.speechSynthesis;
+  if (!synth) { alert('Aapka browser bolne ki suvidha support nahi karta'); return; }
+  const wasOn = b.dataset.on === '1';
+  synth.cancel();
+  document.querySelectorAll('.spk').forEach(x => { x.dataset.on = '0'; x.textContent = '🔊 Sunein'; });
+  if (wasOn) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = ttsLang(text);
+  u.onend = u.onerror = () => { b.dataset.on = '0'; b.textContent = '🔊 Sunein'; };
+  b.dataset.on = '1'; b.textContent = '⏹ Rokein';
+  synth.speak(u);
+}
+
+// ---------- Mic ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function listen(){
+  if (!SR) { alert('Bolkar poochne ke liye Chrome ya Edge browser use karein'); return; }
+  const r = new SR(), mic = $('mic');
+  r.lang = $('vlang').value; r.interimResults = false;
+  mic.textContent = '🔴';
+  r.onresult = e => { input.value = e.results[0][0].transcript; send(); };
+  r.onend = () => mic.textContent = '🎤';
+  r.onerror = ev => { mic.textContent = '🎤'; if (ev.error === 'not-allowed') alert('Browser me mic ki permission dein'); };
+  r.start();
+}
+
+// ---------- Files: photo, PDF, text/code ----------
+function compress(f){
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      res(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.src = URL.createObjectURL(f);
+  });
+}
+const readAs = (f, how) => new Promise(res => {
+  const r = new FileReader();
+  r.onload = () => res(r.result);
+  r[how](f);
+});
+async function addFiles(files){
+  for (const f of files) {
+    if (f.type.startsWith('image/')) pending.push({ kind: 'img', mime: 'image/jpeg', data: await compress(f), name: f.name });
+    else if (f.type === 'application/pdf') {
+      if (f.size > 15e6) { alert(f.name + ' bahut badi hai (15 MB se kam chahiye)'); continue; }
+      pending.push({ kind: 'pdf', mime: 'application/pdf', data: (await readAs(f, 'readAsDataURL')).split(',')[1], name: f.name });
+    } else if (f.size < 300000) pending.push({ kind: 'txt', name: f.name, text: await readAs(f, 'readAsText') });
+    else alert(f.name + ' bahut badi hai');
+  }
+  drawStrip();
+}
+function drawStrip(){
+  strip.innerHTML = '';
+  pending.forEach((p, i) => {
+    const el = p.kind === 'img' ? Object.assign(new Image(), { src: `data:${p.mime};base64,${p.data}` })
+      : Object.assign(document.createElement('span'), { textContent: '📄 ' + p.name });
+    el.title = 'Hatane ke liye click karein';
+    el.onclick = () => { pending.splice(i, 1); drawStrip(); };
+    strip.appendChild(el);
+  });
+}
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+document.addEventListener('paste', e => { if (e.clipboardData.files.length) addFiles(e.clipboardData.files); });
+
+// ---------- Custom instructions aur Export ----------
+function customInstr(){
+  const v = prompt('Custom instructions (AI hamesha inhe maanega). Jaise: "Mujhe Hindi me samjhao" ya "Short jawab do".\nKhali chhodkar OK dabayein to hat jayega.', localStorage.getItem('ci') || '');
+  if (v !== null) localStorage.setItem('ci', v.trim());
+}
+function exportChat(){
+  if (!history.length) return;
+  const t = history.map(m => (m.role === 'user' ? 'Aap: ' : 'AI: ') + clean(m.content || '')).join('\n\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' }));
+  a.download = 'chat.txt'; a.click();
+}
+
+// ---------- Purani chats ----------
+async function refreshList(){
+  try {
+    const list = await (await fetch(API + '/api/chats')).json();
+    $('list').innerHTML = '';
+    list.forEach(c => {
+      const d = document.createElement('div');
+      d.className = 'it' + (c.id === chatId ? ' on' : '');
+      d.innerHTML = `<span>${esc(c.title)}</span><b title="Delete">✕</b>`;
+      d.onclick = () => openChat(c.id);
+      d.querySelector('b').onclick = ev => { ev.stopPropagation(); delChat(c.id); };
+      $('list').appendChild(d);
+    });
+  } catch (_) {}
+}
+async function openChat(id){
+  const c = await (await fetch(API + '/api/chats/' + id)).json();
+  chatId = id; history = c.messages || []; render(); refreshList(); side.classList.remove('open');
+}
+async function delChat(id){
+  if (!confirm('Ye chat delete karein?')) return;
+  await fetch(API + '/api/chats/' + id, { method: 'DELETE' });
+  if (id === chatId) newChat(); else refreshList();
+}
+function newChat(){
+  chatId = null; history = []; chat.innerHTML = ''; pending = []; drawStrip();
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  refreshList(); side.classList.remove('open');
+}
+async function saveChat(){
+  if (!chatId) chatId = Date.now().toString(36);
+  const first = history.find(m => m.role === 'user');
+  const title = (first && first.content ? first.content : 'File chat').slice(0, 40);
+  try {
+    await fetch(API + '/api/chats/' + chatId, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, messages: history })
+    });
+  } catch (_) {}
+  refreshList();
+}
+
+// ---------- Bhejna ----------
+function send(){
+  let text = input.value.trim();
+  if (!text && !pending.length) return;
+  input.value = '';
+  pending.filter(p => p.kind === 'txt').forEach(p => text += `\n\n[File: ${p.name}]\n${p.text}`);
+  const images = pending.filter(p => p.kind !== 'txt').map(({ mime, data, name }) => ({ mime, data, name }));
+  const msg = { role: 'user', content: text, images };
+  pending = []; drawStrip();
+  history.push(msg); userBubble(msg);
+  ask();
+}
+function regen(){
+  if (!history.length || history[history.length - 1].role !== 'assistant') return;
+  history.pop(); render(); ask();
+}
+async function ask(){
+  const wait = add('bot', '<span class="dots"><i></i><i></i><i></i></span>');
+  try {
+    let res;
+    try {
+      res = await fetch(API + '/api/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: $('mode').value, search: $('web').checked, custom: localStorage.getItem('ci') || '',
+          messages: history.map(m => ({ role: m.role, content: m.content, images: m.role === 'user' ? m.images : undefined }))
+        })
+      });
+    } catch (_) { throw new Error('Server se connect nahi hua. Terminal me "npm start" chalayein.'); }
+    let data;
+    try { data = JSON.parse(await res.text()); }
+    catch (_) { throw new Error('Server ka jawab galat aaya. Pakka karein ki "npm start" chal raha hai.'); }
+    if (!res.ok) throw new Error(data.error);
+    const bot = { role: 'assistant', content: data.answer || '', images: data.images || [], sources: data.sources || [] };
+    history.push(bot); fillBot(wait, bot, data, true); saveChat();
+  } catch (err) {
+    wait.textContent = 'Error: ' + err.message;
+    history.pop();
+  }
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); send(); });
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+refreshList();
+</script>
+</body>
+</html>
